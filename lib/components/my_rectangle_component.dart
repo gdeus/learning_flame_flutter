@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
+import 'package:flame/effects.dart';
+import 'package:flutter/material.dart';
+import 'package:simple_penalty_game/components/ball.dart';
 
-class MyRectangleComponent extends RectangleComponent{
+class MyRectangleComponent extends RectangleComponent with CollisionCallbacks{
   MyRectangleComponent({
     required super.position,
     required super.size,    
@@ -16,21 +20,31 @@ class MyRectangleComponent extends RectangleComponent{
   @override
   Future<void> onLoad() async{
     paint = Paint()..color = const Color.fromARGB(255, 166, 148, 42);
+    add(RectangleHitbox());
     return super.onLoad();
   }
 
   void update(double dt) {
-    position.add(velocity * speed * dt);
-    if((target - position).length < speed * dt){
-      position = target;
-      velocity = Vector2.zero();
-    }
     super.update(dt);
   }
 
   moveToTarget(Vector2 target){
     this.target = target;
-    final direction = target - position;
-    velocity = direction.normalized();
+    add(MoveEffect.by(target - position, EffectController(duration: 2, curve: Curves.easeInOut)));
+  }
+
+  @override
+  void onCollisionStart(Set<Vector2> intersectionPoints, PositionComponent other){
+    if(other is Ball){
+      print('Player hits the ball');
+    }
+  }
+
+  rotateSmothlyAndMoveToTarget(Vector2 target){
+    add(
+      RotateEffect.by(angleTo(target), 
+      LinearEffectController(0.5),
+      onComplete: moveToTarget(target))
+    );
   }
 }
